@@ -141,9 +141,6 @@ doApplyKPatch() {
             exit 1
         fi
     done
-
-    sed -i "s/# CONFIG_TMPFS_XATTR is not set/CONFIG_TMPFS_XATTR=y/g" arch/arm64/configs/$DEFCONFIG
-    sed -i "s/# CONFIG_KALLSYMS_ALL is not set/CONFIG_KALLSYMS_ALL=y/g" arch/arm64/configs/$DEFCONFIG
 }
 
 doApplyKSU() {
@@ -210,6 +207,16 @@ doCompile() {
 
     mkdir -p $OUT_DIR
     make O=$OUT_DIR $DEFCONFIG
+
+    if [ "$build_type" = "normal" ]; then
+        msg "- Inject KPatch configs"
+        $KDIR/scripts/config --file $OUT_DIR/.config \
+            -e CONFIG_KALLSYMS_ALL \
+            -e CONFIG_KALLSYMS_BASE_RELATIVE \
+            -e CONFIG_TMPFS_XATTR
+
+        make O=$OUT_DIR olddefconfig
+    fi
 
     if [ "$build_type" = "ksu" ]; then
         msg "- Inject KernelSU + NoMount configs"
